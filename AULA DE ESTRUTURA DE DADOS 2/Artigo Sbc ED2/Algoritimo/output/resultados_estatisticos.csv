@@ -1,0 +1,13 @@
+﻿Algoritmo;N;Cenario;Tempo medio (ms);Tempo DP (ms);Trocas media;Trocas DP
+Bubble Sort;1000;Aleatorio;2,8000;0,7888;249443,40;5122,09
+Quick Sort;1000;Aleatorio;0,0000;0,0000;2236,00;25,31
+Bubble Sort;1000;Inversamente ordenado;3,5000;0,7071;499500,00;0,00
+Quick Sort;1000;Inversamente ordenado;0,8000;0,4216;500,00;0,00
+Bubble Sort;10000;Aleatorio;329,8000;3,1198;24906790,70;193652,49
+Quick Sort;10000;Aleatorio;0,9000;0,3162;30069,60;164,07
+Bubble Sort;10000;Inversamente ordenado;333,9000;5,6853;49995000,00;0,00
+Quick Sort;10000;Inversamente ordenado;95,7000;0,8233;5000,00;0,00
+Bubble Sort;100000;Aleatorio;37957,0000;249,1849;2502948026,00;4404128,65
+Quick Sort;100000;Aleatorio;11,5000;0,5270;391763,30;3683,93
+Bubble Sort;100000;Inversamente ordenado;33452,5000;255,6661;4999950000,00;0,00
+Quick Sort;100000;Inversamente ordenado;9192,2000;27,6639;50000,00;0,00
