@@ -79,3 +79,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+#python3 indice.py musicas.txt entrada02.txt saida02.txt
