@@ -3,81 +3,119 @@ import unicodedata
 from collections import defaultdict
 
 CAMPOS = ["ano", "duracao", "titulo", "artista", "genero", "idioma"]
-INDEXADOS = ["artista", "genero", "idioma"]
+CAMPOS_INDEXADOS = ["artista", "genero", "idioma"]
 
 
 def normalizar(texto):
-    """minúsculas + sem acento: 'Inglês' e 'ingles' viram a mesma chave"""
+    # Deixa tudo em minusculo e remove os acentos
     texto = unicodedata.normalize("NFD", texto.strip().lower())
-    return "".join(c for c in texto if unicodedata.category(c) != "Mn")
+    return "".join(letra for letra in texto if unicodedata.category(letra) != "Mn")
 
 
-def chaves_do_campo(campo, valor):
-    """Gênero é indexado pelo valor completo E por cada palavra
-    ('pop rock' entra em 'pop rock', 'pop' e 'rock')."""
+def gerar_chaves(campo, valor):
+    # Cria a chave de pesquisa do campo
     chave = normalizar(valor)
     chaves = {chave}
+
+    # Se for genero, também separa as palavras para facilitar a busca
     if campo == "genero":
         chaves.update(chave.split())
+
     return chaves
 
 
-def construir_indices(arquivo):
-    indices = {campo: defaultdict(list) for campo in INDEXADOS}
-    with open(arquivo, "rb") as f:
-        f.readline()                      # cabeçalho de controle
+def criar_indices(arquivo):
+    # Cria os indices para artista, genero e idioma
+    indices = {campo: defaultdict(list) for campo in CAMPOS_INDEXADOS}
+
+    with open(arquivo, "rb") as arquivo_dados:
+        arquivo_dados.readline()  # Pula o cabecalho
+
         while True:
-            offset = f.tell()
-            bruto = f.readline()
-            if not bruto:
+            posicao = arquivo_dados.tell()
+            linha = arquivo_dados.readline()
+
+            if not linha:
                 break
-            linha = bruto.decode("utf-8", errors="replace").strip()
+
+            linha = linha.decode("utf-8", errors="replace").strip()
+
+            # Ignora linhas vazias ou que comecam com *
             if not linha or linha.startswith("*"):
                 continue
-            partes = linha.split("|")
-            if len(partes) != len(CAMPOS):
+
+            dados = linha.split("|")
+
+            # Verifica se a quantidade de campos esta correta
+            if len(dados) != len(CAMPOS):
                 continue
-            reg = dict(zip(CAMPOS, partes))
-            for campo in INDEXADOS:
-                for chave in chaves_do_campo(campo, reg[campo]):
-                    indices[campo][chave].append(offset)
+
+            registro = dict(zip(CAMPOS, dados))
+
+            # Adiciona a posicao do registro nos indices correspondentes
+            for campo in CAMPOS_INDEXADOS:
+                for chave in gerar_chaves(campo, registro[campo]):
+                    indices[campo][chave].append(posicao)
+
     return indices
 
 
-def buscar(arquivo, indices, campo, valor):
-    offsets = sorted(indices[campo].get(normalizar(valor), []))  # ordem do arquivo
+def pesquisar(arquivo, indices, campo, valor):
+    # Recupera as posicoes dos registros encontrados
+    posicoes = sorted(indices[campo].get(normalizar(valor), []))
+
     resultados = []
-    with open(arquivo, "rb") as f:
-        for off in offsets:
-            f.seek(off)
-            linha = f.readline().decode("utf-8", errors="replace").rstrip("\r\n")
+
+    with open(arquivo, "rb") as arquivo_dados:
+        for posicao in posicoes:
+            arquivo_dados.seek(posicao)
+
+            linha = arquivo_dados.readline().decode(
+                "utf-8", errors="replace"
+            ).rstrip("\r\n")
+
             resultados.append(linha)
+
     return resultados
 
 
 def main():
+    # Verifica se os tres arquivos foram informados
     if len(sys.argv) != 4:
         print("Uso: python3 indice.py [arquivo de dados] [arquivo de entrada] [arquivo de saida]")
         sys.exit(1)
 
-    arq_dados, arq_entrada, arq_saida = sys.argv[1], sys.argv[2], sys.argv[3]
-    indices = construir_indices(arq_dados)
+    arquivo_dados = sys.argv[1]
+    arquivo_entrada = sys.argv[2]
+    arquivo_saida = sys.argv[3]
 
-    with open(arq_entrada, "r", encoding="utf-8") as ent:
-        linhas = [l.strip() for l in ent if l.strip()]
+    # Cria os indices antes de realizar as pesquisas
+    indices = criar_indices(arquivo_dados)
 
-    with open(arq_saida, "w", encoding="utf-8") as sai:
-        # lê de 2 em 2 linhas: campo, valor
+    # Le as informacoes do arquivo de entrada
+    with open(arquivo_entrada, "r", encoding="utf-8") as entrada:
+        linhas = [linha.strip() for linha in entrada if linha.strip()]
+
+    # Realiza as pesquisas e grava os resultados
+    with open(arquivo_saida, "w", encoding="utf-8") as saida:
+
+        # Cada pesquisa possui duas linhas: campo e valor
         for i in range(0, len(linhas) - 1, 2):
             campo = normalizar(linhas[i])
             valor = linhas[i + 1]
+
+            # Verifica se o campo possui indice
             if campo not in indices:
                 continue
-            for registro in buscar(arq_dados, indices, campo, valor):
-                sai.write(registro + "\n")
+
+            resultados = pesquisar(arquivo_dados, indices, campo, valor)
+
+            for registro in resultados:
+                saida.write(registro + "\n")
 
 
 if __name__ == "__main__":
     main()
 
-#python3 indice.py musicas.txt entrada02.txt saida02.txt
+# Exemplo de execucao:
+# python3 indice.py musicas.txt entrada02.txt saida02.txt
